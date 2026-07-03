@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unit Converter</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <h1 class="logo">📐 Unit Converter</h1>
+            <ul class="nav-links">
+                <li><a href="#" onclick="showPage('home')">Home</a></li>
+                <li><a href="#" onclick="showPage('length')">Length</a></li>
+                <li><a href="#" onclick="showPage('weight')">Weight</a></li>
+                <li><a href="#" onclick="showPage('temperature')">Temperature</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="container">
+        <!-- Home Page -->
+        <div id="home" class="page active">
+            <section class="home-section">
+                <h2>Welcome to Unit Converter</h2>
+                <p class="intro-text">
+                    Convert between different units of measurement. Choose a category below to get started.
+                </p>
+
+                <div class="converter-cards">
+                    <div class="card" onclick="showPage('length')">
+                        <h3>📏 Length</h3>
+                        <p>Convert between units like meters, kilometers, feet, miles, and more.</p>
+                        <button class="btn-primary">Go to Length Converter</button>
+                    </div>
+
+                    <div class="card" onclick="showPage('weight')">
+                        <h3>⚖️ Weight</h3>
+                        <p>Convert between units like grams, kilograms, ounces, pounds, and more.</p>
+                        <button class="btn-primary">Go to Weight Converter</button>
+                    </div>
+
+                    <div class="card" onclick="showPage('temperature')">
+                        <h3>🌡️ Temperature</h3>
+                        <p>Convert between Celsius, Fahrenheit, and Kelvin.</p>
+                        <button class="btn-primary">Go to Temperature Converter</button>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Length Converter Page -->
+        <div id="length" class="page">
+            <section class="converter-section">
+                <h2>📏 Length Converter</h2>
+                <form id="lengthForm" onsubmit="convertLength(event)">
+                    <div class="form-group">
+                        <label for="lengthValue">Value:</label>
+                        <input 
+                            type="number" 
+                            id="lengthValue" 
+                            name="value" 
+                            step="0.01" 
+                            required 
+                            placeholder="Enter value"
+                        >
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="lengthFromUnit">From:</label>
+                            <select id="lengthFromUnit" name="from_unit" required>
+                                <option value="">-- Select unit --</option>
+                                <option value="mm">Millimeter (mm)</option>
+                                <option value="cm">Centimeter (cm)</option>
+                                <option value="m">Meter (m)</option>
+                                <option value="km">Kilometer (km)</option>
+                                <option value="in">Inch (in)</option>
+                                <option value="ft">Foot (ft)</option>
+                                <option value="yd">Yard (yd)</option>
+                                <option value="mi">Mile (mi)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="lengthToUnit">To:</label>
+                            <select id="lengthToUnit" name="to_unit" required>
+                                <option value="">-- Select unit --</option>
+                                <option value="mm">Millimeter (mm)</option>
+                                <option value="cm">Centimeter (cm)</option>
+                                <option value="m">Meter (m)</option>
+                                <option value="km">Kilometer (km)</option>
+                                <option value="in">Inch (in)</option>
+                                <option value="ft">Foot (ft)</option>
+                                <option value="yd">Yard (yd)</option>
+                                <option value="mi">Mile (mi)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-primary">Convert</button>
+                </form>
+
+                <div id="lengthResult" class="result-box" style="display: none;">
+                    <h3>Result:</h3>
+                    <p id="lengthResultText"></p>
+                </div>
+                <div id="lengthError" class="error-box" style="display: none;">
+                    <p id="lengthErrorText"></p>
+                </div>
+            </section>
+        </div>
+
+        <!-- Weight Converter Page -->
+        <div id="weight" class="page">
+            <section class="converter-section">
+                <h2>⚖️ Weight Converter</h2>
+                <form id="weightForm" onsubmit="convertWeight(event)">
+                    <div class="form-group">
+                        <label for="weightValue">Value:</label>
+                        <input 
+                            type="number" 
+                            id="weightValue" 
+                            name="value" 
+                            step="0.01" 
+                            required 
+                            placeholder="Enter value"
+                        >
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="weightFromUnit">From:</label>
+                            <select id="weightFromUnit" name="from_unit" required>
+                                <option value="">-- Select unit --</option>
+                                <option value="mg">Milligram (mg)</option>
+                                <option value="g">Gram (g)</option>
+                                <option value="kg">Kilogram (kg)</option>
+                                <option value="oz">Ounce (oz)</option>
+                                <option value="lb">Pound (lb)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="weightToUnit">To:</label>
+                            <select id="weightToUnit" name="to_unit" required>
+                                <option value="">-- Select unit --</option>
+                                <option value="mg">Milligram (mg)</option>
+                                <option value="g">Gram (g)</option>
+                                <option value="kg">Kilogram (kg)</option>
+                                <option value="oz">Ounce (oz)</option>
+                                <option value="lb">Pound (lb)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-primary">Convert</button>
+                </form>
+
+                <div id="weightResult" class="result-box" style="display: none;">
+                    <h3>Result:</h3>
+                    <p id="weightResultText"></p>
+                </div>
+                <div id="weightError" class="error-box" style="display: none;">
+                    <p id="weightErrorText"></p>
+                </div>
+            </section>
+        </div>
+
+        <!-- Temperature Converter Page -->
+        <div id="temperature" class="page">
+            <section class="converter-section">
+                <h2>🌡️ Temperature Converter</h2>
+                <form id="temperatureForm" onsubmit="convertTemperature(event)">
+                    <div class="form-group">
+                        <label for="temperatureValue">Value:</label>
+                        <input 
+                            type="number" 
+                            id="temperatureValue" 
+                            name="value" 
+                            step="0.01" 
+                            required 
+                            placeholder="Enter value"
+                        >
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="temperatureFromUnit">From:</label>
+                            <select id="temperatureFromUnit" name="from_unit" required>
+                                <option value="">-- Select unit --</option>
+                                <option value="C">Celsius (°C)</option>
+                                <option value="F">Fahrenheit (°F)</option>
+                                <option value="K">Kelvin (K)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="temperatureToUnit">To:</label>
+                            <select id="temperatureToUnit" name="to_unit" required>
+                                <option value="">-- Select unit --</option>
+                                <option value="C">Celsius (°C)</option>
+                                <option value="F">Fahrenheit (°F)</option>
+                                <option value="K">Kelvin (K)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-primary">Convert</button>
+                </form>
+
+                <div id="temperatureResult" class="result-box" style="display: none;">
+                    <h3>Result:</h3>
+                    <p id="temperatureResultText"></p>
+                </div>
+                <div id="temperatureError" class="error-box" style="display: none;">
+                    <p id="temperatureErrorText"></p>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <p>&copy; 2026 Unit Converter. All rights reserved.</p>
+    </footer>
+
+    <script src="js/app.js"></script>
+</body>
+</html>

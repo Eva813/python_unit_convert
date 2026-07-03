@@ -1,0 +1,25 @@
+[project]
+name = "python-unit-convert"
+version = "0.1.0"
+description = "A web application for unit conversion (length, weight, temperature)"
+readme = "intro.md"
+requires-python = ">=3.9"
+license = {text = "MIT"}
+authors = [
+    {name = "Eva813", email = "eva813@example.com"}
+]
+dependencies = [
+    "fastapi==0.104.0",
+    "uvicorn[standard]==0.24.0",
+    "jinja2==3.1.2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==7.4.3",
+    "httpx==0.25.0",
+]
+
+[tool.uv]
+# uv configuration
+
