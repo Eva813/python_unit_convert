@@ -2,9 +2,8 @@
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-
 # TODO: Import router from app.routes
-# from app.routes import router
+from app.routes import router
 
 app = FastAPI(
     title="Unit Converter API",
@@ -13,16 +12,16 @@ app = FastAPI(
 )
 
 # TODO: Enable CORS for frontend communication from Port 3000
-# app.add_middleware(
-#     CORSMiddleware,
-#     allow_origins=["http://127.0.0.1:3000"],  # Frontend URL
-#     allow_credentials=True,
-#     allow_methods=["*"],
-#     allow_headers=["*"],
-# )
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://127.0.0.1:3000"],  # Frontend URL
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # TODO: Include router from app.routes
-# app.include_router(router, prefix="/api")
+app.include_router(router, prefix="/api")
 
 @app.get("/")
 async def root():
