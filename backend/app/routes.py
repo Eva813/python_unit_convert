@@ -18,14 +18,14 @@ router = APIRouter()
 
 class LengthConvertRequest(BaseModel):
     """Request model for length conversion."""
-    value: float = Field(..., gt=0, description="Value to convert")
+    value: float = Field(..., ge=0, description="Value to convert")
     from_unit: str = Field(..., description="Source unit (mm, cm, m, km, in, ft, yd, mi)")
     to_unit: str = Field(..., description="Target unit")
 
 
 class WeightConvertRequest(BaseModel):
     """Request model for weight conversion."""
-    value: float = Field(..., gt=0, description="Value to convert")
+    value: float = Field(..., ge=0, description="Value to convert")
     from_unit: str = Field(..., description="Source unit (mg, g, kg, oz, lb)")
     to_unit: str = Field(..., description="Target unit")
 

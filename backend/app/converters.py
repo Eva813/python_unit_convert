@@ -78,7 +78,7 @@ def convert_weight(value: float, from_unit: str, to_unit: str) -> float:
     """
     # TODO: Implement weight conversion logic
     if from_unit not in WEIGHT_UNITS or to_unit not in WEIGHT_UNITS:
-        raise ValueError(f"Invalid length unit: {from_unit} or {to_unit}")
+        raise ValueError(f"Invalid weight unit: {from_unit} or {to_unit}")
     base_value = value * WEIGHT_UNITS[from_unit]
     converted_value = base_value / WEIGHT_UNITS[to_unit]
     return round(converted_value, 2)
@@ -87,47 +87,48 @@ def convert_weight(value: float, from_unit: str, to_unit: str) -> float:
 def convert_temperature(value: float, from_unit: str, to_unit: str) -> float:
     """
     Convert between temperature units.
-    
+
     Args:
         value: The value to convert
         from_unit: Source unit symbol (C, F, K)
-        to_unit: Target unit symbol
-        
+        to_unit: Target unit symbol (C, F, K)
+
     Returns:
         Converted value rounded to 2 decimal places
-        
+
     Raises:
-        ValueError: If units are invalid or Kelvin is negative
+        ValueError: If units are invalid or temperature is below absolute zero
     """
-    # TODO: Implement temperature conversion logic
+    from_unit = from_unit.upper()
+    to_unit = to_unit.upper()
+
     if from_unit not in TEMPERATURE_UNITS or to_unit not in TEMPERATURE_UNITS:
         raise ValueError(f"Invalid temperature unit: {from_unit} or {to_unit}")
-    # k 不可為 0 
-    if from_unit == "K" and value < 0:
-        raise ValueError("Temperature in Kelvin cannot be negative.")
-    if to_unit == "K" and value < 0:
-        raise ValueError("Temperature in Kelvin cannot be negative.")
 
-    # Step 1: 轉成 Celsius (base temp)
+    # Step 1: 轉成 Celsius
     if from_unit == "C":
         base_temp = value
-
     elif from_unit == "F":
         base_temp = (value - 32) * 5 / 9
-
     elif from_unit == "K":
+        if value < 0:
+            raise ValueError("Temperature in Kelvin cannot be negative.")
         base_temp = value - 273.15
+
+    # 檢查是否低於絕對零度
+    if base_temp < -273.15:
+        raise ValueError("Temperature cannot be below absolute zero.")
 
     # Step 2: Celsius 轉成目標單位
     if to_unit == "C":
         result = base_temp
-
     elif to_unit == "F":
         result = base_temp * 9 / 5 + 32
-
     elif to_unit == "K":
         result = base_temp + 273.15
+
     return round(result, 2)
+
 
 
 def is_valid_length_unit(unit: str) -> bool:

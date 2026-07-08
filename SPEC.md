@@ -1,89 +1,104 @@
-# Unit Converter Web Application - Technical Specification
+# Unit Converter Web Application — Technical Specification
 
-**Version**: 1.0  
-**Date**: 2026-07-02  
-**Status**: For Implementation  
-**Technology Stack**: FastAPI + Jinja2 + HTML/CSS  
-
----
-
-## 1. Executive Summary
-
-A simple web application that converts between different units of measurement:
-- **Length**: mm, cm, m, km, in, ft, yd, mi
-- **Weight**: mg, g, kg, oz, lb
-- **Temperature**: C, F, K
-
-Users input a value, select source and target units, and view the converted result. No database required.
+**Version**: 2.0
+**Date**: 2026-07-08
+**Status**: Implemented
+**Architecture**: Frontend + Backend Separation (SPA)
 
 ---
 
-## 2. Technology Stack
+## 1. Overview
+
+A browser-based unit converter with three conversion categories: length, weight, and temperature. The frontend is a single-page application that communicates with a RESTful FastAPI backend via fetch requests. No database required.
+
+---
+
+## 2. Architecture
+
+```
+Browser (SPA)  ──fetch──>  FastAPI Backend (Port 8000)
+       │
+       └── static files served by Python HTTP server (Port 3000)
+```
+
+The frontend and backend are fully separated — they run on different ports and communicate solely through HTTP API calls.
+
+---
+
+## 3. Technology Stack
 
 | Component | Technology |
 |-----------|-----------|
 | Backend Framework | FastAPI |
 | Web Server | Uvicorn |
-| Templating | Jinja2 |
-| Frontend | HTML + CSS |
+| Data Validation | Pydantic |
+| Frontend | HTML + CSS + JavaScript (Fetch API) |
+| Frontend Server | Python http.server |
 | Language | Python 3.9+ |
+| Package Manager | uv |
 
 ---
 
-## 3. Project Structure
+## 4. Project Structure
 
 ```
 python-unit-convert/
-├── main.py
-├── requirements.txt
-├── app/
-│   ├── __init__.py
-│   ├── converters.py
-│   └── routes.py
-├── templates/
-│   ├── base.html
-│   ├── length.html
-│   ├── weight.html
-│   └── temperature.html
-├── static/
-│   └── css/
-│       └── style.css
-├── SPEC.md (this file)
-└── intro.md
+├── backend/
+│   ├── main.py                    FastAPI app entrypoint, CORS config
+│   ├── app/
+│   │   ├── __init__.py
+│   │   ├── routes.py              API routes (GET/POST for each category)
+│   │   └── converters.py          Conversion logic + unit definitions
+│   ├── pyproject.toml
+│   └── uv.lock
+├── frontend/
+│   ├── server.py                  Static file server (Python http.server)
+│   ├── index.html                 SPA root page
+│   ├── css/
+│   │   └── style.css              Styling (responsive, gradient, cards)
+│   └── js/
+│       └── app.js                 SPA routing + API fetch calls
+├── README.md
+└── SPEC.md                        (this file)
 ```
 
 ---
 
-## 4. Conversion Specifications
+## 5. Conversion Specifications
 
-### 4.1 Length Conversion
+### 5.1 Length
 
-| Unit | Symbol | Base Unit (meters) |
-|------|--------|-------------------|
+| Unit | Symbol | Base (meters) |
+|------|--------|--------------|
 | Millimeter | mm | 0.001 |
 | Centimeter | cm | 0.01 |
+| Decimeter | dm | 0.1 |
 | Meter | m | 1.0 |
-| Kilometer | km | 1000 |
+| Kilometer | km | 1000.0 |
 | Inch | in | 0.0254 |
 | Foot | ft | 0.3048 |
 | Yard | yd | 0.9144 |
-| Mile | mi | 1609.34 |
+| Mile | mi | 1609.344 |
+| Nautical Mile | nmi | 1852.0 |
 
-**Conversion Formula**: `target_value = source_value * (source_base / target_base)`
+Formula: `target = value * (base[from] / base[to])`
 
-### 4.2 Weight Conversion
+### 5.2 Weight
 
-| Unit | Symbol | Base Unit (grams) |
-|------|--------|-------------------|
+| Unit | Symbol | Base (grams) |
+|------|--------|-------------|
 | Milligram | mg | 0.001 |
 | Gram | g | 1.0 |
-| Kilogram | kg | 1000 |
-| Ounce | oz | 28.3495 |
-| Pound | lb | 453.592 |
+| Kilogram | kg | 1000.0 |
+| Tonne | t | 1_000_000.0 |
+| Ounce | oz | 28.349523 |
+| Pound | lb | 453.59237 |
+| Stone | st | 6350.293 |
+| Short Ton | ton | 907_184.74 |
 
-**Conversion Formula**: `target_value = source_value * (source_base / target_base)`
+Formula: same as length (linear conversion via base unit).
 
-### 4.3 Temperature Conversion
+### 5.3 Temperature
 
 | Unit | Symbol |
 |------|--------|
@@ -91,339 +106,215 @@ python-unit-convert/
 | Fahrenheit | F |
 | Kelvin | K |
 
-**Conversion Logic**:
-1. Convert source → Kelvin
-   - C to K: `value + 273.15`
-   - F to K: `(value - 32) × 5/9 + 273.15`
-   - K to K: `value`
+Conversion uses Celsius as intermediate:
 
-2. Convert Kelvin → target
-   - K to C: `value - 273.15`
-   - K to F: `(value - 273.15) × 9/5 + 32`
-   - K to K: `value`
+| Path | Formula |
+|------|---------|
+| C → F | `value * 9/5 + 32` |
+| F → C | `(value - 32) * 5/9` |
+| C → K | `value + 273.15` |
+| K → C | `value - 273.15` |
+| C → C | identity |
 
----
+**Validation**: Kelvin must be ≥ 0 (absolute zero).
 
-## 5. API Specification
+### 5.4 Precision
 
-### 5.1 GET /
-
-**Description**: Home page  
-**Response**: HTML home page with navigation  
-**Status Code**: 200 OK
-
-### 5.2 GET /length
-
-**Description**: Length conversion form page  
-**Response**:
-```html
-- Form with:
-  - Input: value (type="number", step="0.01")
-  - Select: from_unit (mm, cm, m, km, in, ft, yd, mi)
-  - Select: to_unit (mm, cm, m, km, in, ft, yd, mi)
-  - Button: Convert (submit)
-  - Result display area (hidden until form submitted)
-```
-**Status Code**: 200 OK
-
-### 5.3 GET /weight
-
-**Description**: Weight conversion form page  
-**Response**:
-```html
-- Form with:
-  - Input: value (type="number", step="0.01")
-  - Select: from_unit (mg, g, kg, oz, lb)
-  - Select: to_unit (mg, g, kg, oz, lb)
-  - Button: Convert (submit)
-  - Result display area (hidden until form submitted)
-```
-**Status Code**: 200 OK
-
-### 5.4 GET /temperature
-
-**Description**: Temperature conversion form page  
-**Response**:
-```html
-- Form with:
-  - Input: value (type="number", step="0.01")
-  - Select: from_unit (C, F, K)
-  - Select: to_unit (C, F, K)
-  - Button: Convert (submit)
-  - Result display area (hidden until form submitted)
-```
-**Status Code**: 200 OK
-
-### 5.5 POST /length
-
-**Description**: Process length conversion  
-**Form Fields**:
-- `value` (float, required): Value to convert
-- `from_unit` (string, required): Source unit symbol
-- `to_unit` (string, required): Target unit symbol
-
-**Response**: Re-render length.html with:
-- Form values pre-filled
-- Result displayed: `{value} {from_unit} = {converted_value} {to_unit}`
-
-**Status Code**: 200 OK
-
-**Error Handling**:
-- Invalid unit → "Invalid unit selected"
-- Non-numeric value → "Please enter a valid number"
-- Missing fields → "All fields are required"
-
-### 5.6 POST /weight
-
-**Description**: Process weight conversion  
-**Form Fields**:
-- `value` (float, required)
-- `from_unit` (string, required): mg, g, kg, oz, lb
-- `to_unit` (string, required)
-
-**Response**: Re-render weight.html with result  
-**Status Code**: 200 OK
-
-### 5.7 POST /temperature
-
-**Description**: Process temperature conversion  
-**Form Fields**:
-- `value` (float, required)
-- `from_unit` (string, required): C, F, K
-- `to_unit` (string, required)
-
-**Response**: Re-render temperature.html with result  
-**Status Code**: 200 OK
-
-**Additional Validation**: Kelvin ≥ 0
+All conversion results are rounded to 2 decimal places.
 
 ---
 
-## 6. Backend Implementation
+## 6. API Specification
 
-### 6.1 app/converters.py
+Base URL: `http://127.0.0.1:8000/api`
 
-Functions to implement:
+### 6.1 GET /api/{category}
 
-```python
-def convert_length(value: float, from_unit: str, to_unit: str) -> float:
-    """Convert length. Returns result rounded to 2 decimal places."""
+Returns available units for the given category.
 
-def convert_weight(value: float, from_unit: str, to_unit: str) -> float:
-    """Convert weight. Returns result rounded to 2 decimal places."""
+**Path parameters**: `length`, `weight`, `temperature`
 
-def convert_temperature(value: float, from_unit: str, to_unit: str) -> float:
-    """Convert temperature. Returns result rounded to 2 decimal places."""
+**Response**:
 
-def is_valid_length_unit(unit: str) -> bool:
-    """Validate length unit."""
-
-def is_valid_weight_unit(unit: str) -> bool:
-    """Validate weight unit."""
-
-def is_valid_temperature_unit(unit: str) -> bool:
-    """Validate temperature unit."""
+```json
+{
+  "units": ["mm", "cm", "m", "km", "in", "ft", "yd", "mi", "nmi"]
+}
 ```
 
-**Precision**: All results rounded to 2 decimal places
+### 6.2 POST /api/{category}
 
-### 6.2 app/routes.py
+Converts a value between two units.
 
-Implement FastAPI router with:
-- GET /length, /weight, /temperature (serve forms)
-- POST /length, /weight, /temperature (process conversions)
-- Import and call converter functions
-- Handle validation and errors
+**Request body** (Pydantic model):
 
-### 6.3 main.py
+```json
+{
+  "value": 100,
+  "from_unit": "m",
+  "to_unit": "km"
+}
+```
 
-```python
-from fastapi import FastAPI
-from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
+**Response**:
 
-app = FastAPI(title="Unit Converter")
-templates = Jinja2Templates(directory="templates")
-app.mount("/static", StaticFiles(directory="static"), name="static")
-# Include routes
+```json
+{
+  "value": 100,
+  "from_unit": "m",
+  "to_unit": "km",
+  "result": 0.1
+}
+```
+
+**Validation rules**:
+- `value` must be positive (`gt=0`)
+- `from_unit` / `to_unit` must be valid symbols for the category
+- Temperature: if either unit is Kelvin, value must be ≥ -273.15
+
+**Error response** (422):
+
+```json
+{
+  "detail": "Invalid unit: xxx"
+}
 ```
 
 ---
 
 ## 7. Frontend Specification
 
-### 7.1 HTML Structure
+### 7.1 SPA Structure
 
-**base.html**:
-- DOCTYPE HTML5
-- Charset UTF-8
-- CSS link: `/static/css/style.css`
-- Navigation menu with links to /length, /weight, /temperature
-- Content block for child templates
+Single `index.html` with three "pages" toggled via JavaScript:
+- Home (landing)
+- Length Converter
+- Weight Converter
+- Temperature Converter
 
-**length.html, weight.html, temperature.html**:
-- Page title (h1)
-- Form: method="POST", action=current page
-- Input field: name="value", type="number", step="0.01", required
-- Select: name="from_unit", options pre-populated
-- Select: name="to_unit", options pre-populated
-- Submit button: "Convert"
-- Result display: Hidden until result exists, format: "X unit = Y unit"
-- Error display: Hidden until error exists, show in red
+Navigation is handled client-side by showing/hiding sections (`display: none / block`).
 
-### 7.2 CSS Styling
+### 7.2 Conversion Flow
 
-**Requirements**:
-- Professional, clean design
-- Mobile-responsive
-- Input/select: Padding, border, focus state
-- Button: Hover state, cursor pointer
-- Result: Highlighted background, larger font
-- Errors: Red text
-- Navigation: Clear, visible links
+1. User selects a category from the navigation
+2. The corresponding form is displayed with unit dropdowns
+3. User enters a value and clicks "Convert"
+4. `app.js` sends a POST fetch request to the backend API
+5. On success: result is displayed in a styled result box
+6. On error: error message is displayed in a red error box
+
+### 7.3 API Calls (app.js)
+
+```javascript
+fetch(`http://127.0.0.1:8000/api/${category}`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ value, from_unit, to_unit })
+})
+```
 
 ---
 
-## 8. Acceptance Criteria
+## 8. Backend Implementation
+
+### 8.1 `app/converters.py`
+
+Defines unit constants and implements:
+
+- `convert_length(value, from_unit, to_unit) -> float`
+- `convert_weight(value, from_unit, to_unit) -> float`
+- `convert_temperature(value, from_unit, to_unit) -> float`
+- `is_valid_length_unit(unit) -> bool`
+- `is_valid_weight_unit(unit) -> bool`
+- `is_valid_temperature_unit(unit) -> bool`
+
+All conversion functions raise `ValueError` on invalid units.
+
+### 8.2 `app/routes.py`
+
+FastAPI `APIRouter` with 6 endpoints:
+
+| Method | Path | Handler |
+|--------|------|---------|
+| GET | `/api/length` | `get_length_units()` |
+| GET | `/api/weight` | `get_weight_units()` |
+| GET | `/api/temperature` | `get_temperature_units()` |
+| POST | `/api/length` | `convert_length_endpoint()` |
+| POST | `/api/weight` | `convert_weight_endpoint()` |
+| POST | `/api/temperature` | `convert_temperature_endpoint()` |
+
+Each POST handler validates units and returns `ConvertResponse` or raises `HTTPException(400)`.
+
+### 8.3 `backend/main.py`
+
+- Creates `FastAPI` app instance
+- Configures `CORSMiddleware` (allow origin: `http://127.0.0.1:3000`)
+- Includes router at `/api` prefix
+
+---
+
+## 9. Acceptance Criteria
 
 ### Feature: Length Conversion
-- [ ] User can input value on /length
-- [ ] User can select from 8 length units
-- [ ] User can select to 8 length units
-- [ ] POST /length displays correct result
-- [ ] Result accurate to ±0.01
-- [ ] Form values persist after submission
-- [ ] Invalid unit shows error
-- [ ] Non-numeric input shows error
+- [x] User can view available length units from the API
+- [x] POST /api/length returns correct conversion
+- [x] Result accurate to ±0.01
+- [x] Invalid unit returns 400 error
 
 ### Feature: Weight Conversion
-- [ ] User can input value on /weight
-- [ ] User can select from 5 weight units
-- [ ] User can select to 5 weight units
-- [ ] POST /weight displays correct result
-- [ ] Result accurate to ±0.01
-- [ ] Form values persist after submission
-- [ ] Invalid unit shows error
-- [ ] Non-numeric input shows error
+- [x] User can view available weight units from the API
+- [x] POST /api/weight returns correct conversion
+- [x] Result accurate to ±0.01
+- [x] Invalid unit returns 400 error
 
 ### Feature: Temperature Conversion
-- [ ] User can input value on /temperature
-- [ ] User can select from 3 temperature units
-- [ ] User can select to 3 temperature units
-- [ ] POST /temperature displays correct result
-- [ ] Result accurate to ±0.01
-- [ ] Kelvin validation: ≥ 0
-- [ ] Form values persist after submission
-- [ ] Invalid unit shows error
-- [ ] Non-numeric input shows error
+- [x] User can view available temperature units from the API
+- [x] POST /api/temperature returns correct conversion
+- [x] Result accurate to ±0.01
+- [x] Kelvin validation: ≥ 0
 
 ### Feature: UI/UX
-- [ ] Navigation visible on all pages
-- [ ] Navigation links functional
-- [ ] UI is responsive
-- [ ] Results clearly visible
-- [ ] Errors clearly visible (red)
+- [x] Navigation visible on all pages
+- [x] Navigation links functional (SPA routing)
+- [x] Results clearly visible in styled box
+- [x] Errors clearly visible (red text)
+- [x] Responsive design
 
 ---
 
-## 9. Testing Specification
+## 10. Dependencies
 
-### Unit Tests (test_converters.py)
-
-```
-Length:
-- 10 mm = 1 cm
-- 100 cm = 1 m
-- 1000 m = 1 km
-- 12 in = 1 ft
-- 1 mi ≈ 1.609 km
-
-Weight:
-- 1000 mg = 1 g
-- 1000 g = 1 kg
-- 16 oz ≈ 1 lb
-- 2.205 lb ≈ 1 kg
-
-Temperature:
-- 0 C = 32 F
-- 32 F = 0 C
-- 0 C = 273.15 K
-- 273.15 K = 0 C
-```
-
-### Integration Tests
-- [ ] GET /length returns 200 with form
-- [ ] GET /weight returns 200 with form
-- [ ] GET /temperature returns 200 with form
-- [ ] POST /length with valid data works
-- [ ] POST /weight with valid data works
-- [ ] POST /temperature with valid data works
-- [ ] Invalid submission shows error
-
----
-
-## 10. Non-Functional Requirements
-
-- **Performance**: Conversions complete in <100ms
-- **Accuracy**: Conversions accurate to 2 decimal places
-- **Usability**: No JavaScript required; simple, intuitive
-- **Maintainability**: Code organized in modules
-- **Scalability**: Single-user app (not required)
-
----
-
-## 11. Dependencies
+Defined in `backend/pyproject.toml`:
 
 ```
-fastapi==0.104.0
-uvicorn[standard]==0.24.0
-jinja2==3.1.2
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
 ```
 
 ---
 
-## 12. Running the Application
+## 11. Running the Application
+
+### Backend (Terminal 1)
 
 ```bash
-# Install dependencies
-pip install -r requirements.txt
-
-# Run server
-uvicorn main:app --reload
-
-# Access
-http://localhost:8000
+cd backend
+uv run uvicorn main:app --reload
 ```
 
----
+Server starts on `http://127.0.0.1:8000`.
 
-## 13. Implementation Checklist
+### Frontend (Terminal 2)
 
-### Phase 1: Setup
-- [ ] Create project structure
-- [ ] Create requirements.txt
-- [ ] Initialize FastAPI app
+```bash
+cd frontend
+python server.py
+```
 
-### Phase 2: Converter Logic
-- [ ] Implement converter functions
-- [ ] Write unit tests
-- [ ] Validate conversions
+Server starts on `http://127.0.0.1:3000`.
 
-### Phase 3: Backend Routes
-- [ ] Implement 6 endpoints
-- [ ] Add form validation
-- [ ] Add error handling
+Open `http://127.0.0.1:3000` in a browser.
 
-### Phase 4: Frontend
-- [ ] Create HTML templates
-- [ ] Create CSS styling
-- [ ] Test responsiveness
+### API Docs
 
-### Phase 5: Integration & Testing
-- [ ] Run integration tests
-- [ ] Manual end-to-end testing
-- [ ] Server startup verification
-
----
-
-**End of Specification**
+Access Swagger UI at `http://127.0.0.1:8000/docs`.
